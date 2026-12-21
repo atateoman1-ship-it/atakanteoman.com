@@ -324,7 +324,6 @@
   </div>
   <div class="foot-bottom">
     <span>© 2026 Atakan Teoman</span>
-    <span>Prototype · texts in [brackets] and media timings are placeholders.</span>
   </div>
 </footer>
 <script>
@@ -700,6 +699,11 @@ function playerHTML(m, extraStyle = '') {
       src="https://w.soundcloud.com/player/?${new URLSearchParams({ url: m.soundcloud, auto_play: 'false', visual: 'false', show_teaser: 'false' })}"></iframe>
     <a class="sc-link" href="${m.soundcloud}" target="_blank" rel="noopener">SoundCloud <span>↗</span></a>` : '';
   const link = m.link ? `<a class="sc-link" href="${m.link.href}" target="_blank" rel="noopener">${m.link.label} <span>↗</span></a>` : '';
+  // ses kaynağı yoksa sadece başlık ve alt yazı (buton yok)
+  if (!m.src && !m.apple && !m.soundcloud) return `<div class="player silent reveal" ${extraStyle}>
+    <h3>${m.title}</h3>
+    <p class="sub">${m.sub}</p>${link}
+  </div>`;
   return `<div class="player reveal" data-dur="${m.dur}" data-src="${m.src || ''}" data-apple="${m.apple || ''}" ${m.soundcloud ? 'data-sc' : ''} ${extraStyle}>
     <h3>${m.title}</h3>
     <p class="sub">${m.sub}</p>
@@ -760,11 +764,13 @@ function rowHTML(p, lead, extra = '') {
   const ext = href && /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '';
   const title = href ? `<a href="${href}"${ext}><h4>${p.t}</h4></a>` : `<h4>${p.t}</h4>`;
   // ön dinlemesi olan satırda numaranın yerine küçük bir play butonu
-  const btn = p.preview
-    ? `<button class="mini play" data-src="${p.preview.src || ''}" data-apple="${p.preview.apple || ''}" aria-label="Play a preview of ${p.t}">${playIcon}</button>`
+  // ses kaynağı olmayan satırda buton gösterilmez (yazı kalır)
+  const pv = p.preview && (p.preview.src || p.preview.apple) ? p.preview : null;
+  const btn = pv
+    ? `<button class="mini play" data-src="${pv.src || ''}" data-apple="${pv.apple || ''}" aria-label="Play a preview of ${p.t}">${playIcon}</button>`
     : (lead ? '<span class="n" aria-hidden="true"></span>' : '');
-  const mt = p.preview ? '<span class="mt"></span>' : '';
-  return `<div class="prow reveal${p.preview ? ' has-preview' : ''}" ${extra}>
+  const mt = pv ? '<span class="mt"></span>' : '';
+  return `<div class="prow reveal${pv ? ' has-preview' : ''}" ${extra}>
             ${btn}<div>${title}${meta ? `<span class="meta">${meta}${mt}</span>` : ''}</div><p>${p.d}</p>
           </div>`;
 }
@@ -995,7 +1001,7 @@ function stopMini() {
 
 /* ---------- players ---------- */
 const fmt = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
-const players = $$('.player').map((el, pi) => {
+const players = $$('.player:not(.silent)').map((el, pi) => {
   const p = { el, playing: false, t: 0, dur: +el.dataset.dur, last: 0, audio: null, bars: [] };
   if (el.dataset.src) {
     p.audio = new Audio(el.dataset.src);
